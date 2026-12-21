@@ -174,3 +174,7 @@ cython_debug/
 
 # Local scratch/temp scripts
 temp/
+
+### Forecast bot ###
+reports/
+.env
