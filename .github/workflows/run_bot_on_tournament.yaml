@@ -3,20 +3,18 @@ name: Forecast on new AI tournament questions
 on:
   workflow_dispatch:
   schedule:
-    - cron: "7,27,47 * * * *" # every 20 min, offset off the hour. Make sure to skip already-forecasted questions!
+    - cron: "7,27,47 * * * *" # every 20 min, offset off the hour. Already-forecast questions are skipped.
 
 # Add concurrency group to prevent parallel runs
 concurrency:
   group: ${{ github.workflow }}
   cancel-in-progress: false
 
-
-# Daily job to run the simple forecast bot
 jobs:
   forecast_job:
-    runs-on: ubuntu-latest # determines the machine that will run the job - keep as is
-    steps: # sets up the steps that will be run in order
-      # setup repository with all necessary dependencies - keep as is
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
       - name: Check out repository
         uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -30,16 +28,37 @@ jobs:
         run: uv sync --locked
       - name: Run bot
         run: |
-          uv run python main.py
-        # this reads the environment variables from the github repository.
-        # Store under Settings --> Secrets and variables --> Actions
+          uv run python bot.py --mode tournament
+        # Secrets: Settings -> Secrets and variables -> Actions -> Secrets
+        # Settings (optional): Settings -> Secrets and variables -> Actions -> Variables
+        # Any variable left unset uses the default in bot.py. See BOT_README.md.
         env:
-          METACULUS_TOKEN: ${{ secrets.METACULUS_TOKEN }} # replace this with the name of the variable under which you stored your own Metaculus token
+          METACULUS_TOKEN: ${{ secrets.METACULUS_TOKEN }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           PERPLEXITY_API_KEY: ${{ secrets.PERPLEXITY_API_KEY }}
           EXA_API_KEY: ${{ secrets.EXA_API_KEY }}
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           ASKNEWS_CLIENT_ID: ${{ secrets.ASKNEWS_CLIENT_ID }}
           ASKNEWS_SECRET: ${{ secrets.ASKNEWS_SECRET }}
           KEENABLE_API_KEY: ${{ secrets.KEENABLE_API_KEY }}
+          FORECASTER_MODELS: ${{ vars.FORECASTER_MODELS }}
+          HELPER_MODEL: ${{ vars.HELPER_MODEL }}
+          RESEARCHER: ${{ vars.RESEARCHER }}
+          REASONING_EFFORT: ${{ vars.REASONING_EFFORT }}
+          PROB_FLOOR: ${{ vars.PROB_FLOOR }}
+          PROB_CEILING: ${{ vars.PROB_CEILING }}
+          MC_OPTION_FLOOR: ${{ vars.MC_OPTION_FLOOR }}
+          MAX_COST_PER_RUN: ${{ vars.MAX_COST_PER_RUN }}
+          MAX_QUESTIONS_PER_RUN: ${{ vars.MAX_QUESTIONS_PER_RUN }}
+          RUN_MINIBENCH: ${{ vars.RUN_MINIBENCH }}
+          SEASON_TOURNAMENT_ID: ${{ vars.SEASON_TOURNAMENT_ID }}
+          PUBLISH: ${{ vars.PUBLISH }}
+      - name: Keep the forecast reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reports-${{ github.run_id }}
+          path: reports/
+          if-no-files-found: ignore
+          retention-days: 30

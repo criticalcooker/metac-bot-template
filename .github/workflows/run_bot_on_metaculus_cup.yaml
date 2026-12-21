@@ -1,9 +1,7 @@
 name: Forecast on Metaculus Cup
 
 on:
-  workflow_dispatch:
-  schedule:
-    - cron: "0 0 */2 * *" # runs at midnight every 2 days
+  workflow_dispatch: # manual only, so it never spends credits by surprise
 
 # Add concurrency group to prevent parallel runs
 concurrency:
@@ -30,7 +28,7 @@ jobs:
         run: uv sync --locked
       - name: Run bot
         run: |
-          uv run python main.py --mode metaculus_cup
+          uv run python bot.py --mode metaculus_cup
         # this reads the environment variables from the github repository.
         # Store under Settings --> Secrets and variables --> Actions
         env:
